@@ -140,6 +140,31 @@ public class AgentServer : AgentLink
         // right end: the floating VR panel hangs above it, so stand 0.6 m towards the far side
         viewpoints.Add(new Pose(p.x < c.x ? new Vector3(-1.55f, EyeY, p.z) : new Vector3(2.05f, EyeY, p.z - 0.6f), Quaternion.identity));
         viewpoints.Add(new Pose(new Vector3(p.x, 1.9f, p.z + 0.75f), Quaternion.identity));
+        // E3 (complementary test after the campaign, docs/decisions.md): standpoints moved towards the green part
+        // by a factor (0.5 = halfway), horizontally only (same eye height; ApplyViewpoint still faces the part).
+        // Default 1: the campaign's standpoints. Set with -viewpointscale <f> or AGENT_VIEWPOINT_SCALE.
+        float s = ViewpointScale;
+        if (s != 1f)
+            for (int i = 0; i < viewpoints.Count; i++)
+            {
+                var v = viewpoints[i].position;
+                viewpoints[i] = new Pose(new Vector3(p.x + s * (v.x - p.x), v.y, p.z + s * (v.z - p.z)), Quaternion.identity);
+            }
+    }
+
+    static float viewpointScale = float.NaN;
+    static float ViewpointScale
+    {
+        get
+        {
+            if (float.IsNaN(viewpointScale))
+            {
+                string a = ArgString("-viewpointscale", null) ?? System.Environment.GetEnvironmentVariable("AGENT_VIEWPOINT_SCALE");
+                viewpointScale = a != null && float.TryParse(a, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out float f) && f > 0f && f <= 1f ? f : 1f;
+            }
+            return viewpointScale;
+        }
     }
 
     Vector3 engineCenter;
@@ -476,6 +501,7 @@ public class AgentServer : AgentLink
         r["displayed_distance_cm"] = track.distance;
         r["step"] = sm != null ? (int)sm.parts : -1;
         r["viewpoint"] = currentViewpoint;
+        r["viewpoint_scale"] = ViewpointScale;   // E3: 1 in the campaign build, 0.5 in E3 (logged with every state)
         r["collisions_total"] = collisions.count;
         r["collisions_by_segment"] = new Dictionary<string, object>(segmentHits.ToDictionary(k => k.Key, k => (object)k.Value));
         r["colliding_now"] = SegmentFlags().Where(s => s.Value).Select(s => s.Key).ToList();

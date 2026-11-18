@@ -5,12 +5,18 @@ using UnityEngine;
 // 2026: command-line build of the twin for the agent study.
 public static class AgentBuild
 {
-    public static void BuildWindows()
+    public static void BuildWindows() => Build("Build/ur_Grenoble.exe");
+
+    // E3 (docs/decisions.md): separate build, so that the campaign build (Build/) is not modified; the closer
+    // standpoints are selected at run time with -viewpointscale or AGENT_VIEWPOINT_SCALE (default 1).
+    public static void BuildWindowsE3() => Build("Build_E3/ur_Grenoble.exe");
+
+    static void Build(string path)
     {
         var options = new BuildPlayerOptions
         {
             scenes = new[] { "Assets/Scene/main.unity" },
-            locationPathName = "Build/ur_Grenoble.exe",
+            locationPathName = path,
             target = BuildTarget.StandaloneWindows64,
             options = BuildOptions.None
         };
